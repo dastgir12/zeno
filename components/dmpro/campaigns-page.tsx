@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -40,8 +40,21 @@ export function CampaignsPage({ onToast, onNavigate }: { onToast: (message: stri
   const [selectedAccounts, setSelectedAccounts] = useState<string[]>([accounts[0].id])
   const [message, setMessage] = useState('Hey {{first_name}}, I’ve been following {{company}}’s work and had a quick question about how you’re approaching growth this year. Open to connecting?')
   const [followupsEnabled, setFollowupsEnabled] = useState(true)
-  const [menuId, setMenuId] = useState<string | null>(null)
+  const [actionCampaign, setActionCampaign] = useState<Campaign | null>(null)
+  const actionDialogRef = useRef<HTMLElement | null>(null)
+  const actionTriggerRef = useRef<HTMLButtonElement | null>(null)
   const filtered = rows.filter((row) => filter === 'All campaigns' || row.status === filter)
+
+  useEffect(() => {
+    if (actionCampaign) {
+      actionDialogRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus()
+    }
+  }, [actionCampaign])
+
+  const closeActionDialog = () => {
+    setActionCampaign(null)
+    window.requestAnimationFrame(() => actionTriggerRef.current?.focus())
+  }
 
   const startWizard = (campaign?: Campaign) => {
     setStep(1)
@@ -75,7 +88,7 @@ export function CampaignsPage({ onToast, onNavigate }: { onToast: (message: stri
   }
 
   const runAction = (campaign: Campaign, action: string) => {
-    setMenuId(null)
+    setActionCampaign(null)
     if (action === 'Edit') {
       startWizard(campaign)
       return
@@ -102,11 +115,30 @@ export function CampaignsPage({ onToast, onNavigate }: { onToast: (message: stri
       <Panel className="dm-campaign-table-panel">
         <div className="dm-campaign-tabs" role="tablist" aria-label="Campaign status">{statuses.map((status) => <button role="tab" aria-selected={filter === status} className={filter === status ? 'is-active' : ''} key={status} onClick={() => setFilter(status)}>{status}<span>{status === 'All campaigns' ? rows.length : rows.filter((row) => row.status === status).length}</span></button>)}</div>
         {filtered.length ? <div className="dm-table-scroll"><table className="dm-table"><thead><tr><th>CAMPAIGN</th><th>STATUS</th><th>ACCOUNT</th><th>MESSAGES</th><th>REPLY RATE</th><th>LAST UPDATED</th><th aria-label="Actions" /></tr></thead><tbody>
-          {filtered.map((campaign) => <tr key={campaign.id}><td><div className="dm-campaign-name-cell"><span className={`dm-campaign-symbol dm-campaign-symbol--${campaign.color}`}>{campaign.name.charAt(0)}</span><span><strong>{campaign.name}</strong><span>{campaign.audience}</span></span></div></td><td><Badge tone={campaign.status}>{campaign.status}</Badge></td><td><span className="dm-account-handle">{campaign.account}</span></td><td><strong className="dm-table-number">{campaign.sent.toLocaleString()}</strong><span className="dm-subcell">{campaign.replies} replies</span></td><td><strong className="dm-table-number">{campaign.rate}</strong><span className="dm-subcell">reply rate</span></td><td><span className="dm-last-activity">{campaign.updated}</span></td><td className="dm-row-menu-cell"><button className="dm-icon-action" aria-label={`Campaign actions: ${campaign.name}`} aria-expanded={menuId === campaign.id} onClick={() => setMenuId(menuId === campaign.id ? null : campaign.id)}><MoreHorizontal aria-hidden="true" /></button>{menuId === campaign.id && <div className="dm-row-menu"><button onClick={() => runAction(campaign, 'Edit')}>Edit campaign</button><button onClick={() => runAction(campaign, campaign.status === 'Active' ? 'Pause' : 'Resume')}>{campaign.status === 'Active' ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}{campaign.status === 'Active' ? 'Pause campaign' : 'Resume campaign'}</button><button onClick={() => runAction(campaign, 'Duplicate')}><Copy aria-hidden="true" />Duplicate</button><button className="is-danger" onClick={() => runAction(campaign, 'Delete')}><Trash2 aria-hidden="true" />Delete</button></div>}</td></tr>)}
+          {filtered.map((campaign) => <tr key={campaign.id}><td><div className="dm-campaign-name-cell"><span className={`dm-campaign-symbol dm-campaign-symbol--${campaign.color}`}>{campaign.name.charAt(0)}</span><span><strong>{campaign.name}</strong><span>{campaign.audience}</span></span></div></td><td><Badge tone={campaign.status}>{campaign.status}</Badge></td><td><span className="dm-account-handle">{campaign.account}</span></td><td><strong className="dm-table-number">{campaign.sent.toLocaleString()}</strong><span className="dm-subcell">{campaign.replies} replies</span></td><td><strong className="dm-table-number">{campaign.rate}</strong><span className="dm-subcell">reply rate</span></td><td><span className="dm-last-activity">{campaign.updated}</span></td><td className="dm-row-menu-cell"><button className="dm-icon-action" aria-label={`Campaign actions: ${campaign.name}`} aria-haspopup="dialog" aria-expanded={actionCampaign?.id === campaign.id} onClick={(event) => { actionTriggerRef.current = event.currentTarget; setActionCampaign(campaign) }}><MoreHorizontal aria-hidden="true" /></button></td></tr>)}
         </tbody></table></div> : <EmptyState title="No campaigns in this view" description="Switch status tabs or create a new campaign to get started." action={<Button icon={Plus} onClick={() => startWizard()}>Create a campaign</Button>} />}
         <div className="dm-table-footer"><span>Showing {filtered.length} of {rows.length} campaigns</span><button className="dm-inline-link" onClick={() => onToast('Campaign report exported')}>Export report <ArrowRight aria-hidden="true" /></button></div>
       </Panel>
       <div className="dm-campaign-tip"><div className="dm-tip-icon"><Sparkles aria-hidden="true" /></div><div><strong>Small, personal messages get better replies</strong><p>Try one simple question, reference something specific, and let the conversation take it from there.</p></div><button className="dm-inline-link" onClick={() => onNavigate('writer')}>Get help writing <ArrowRight aria-hidden="true" /></button></div>
+      {actionCampaign && <div className="dm-modal-backdrop dm-campaign-action-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeActionDialog() }}><section ref={actionDialogRef} className="dm-modal dm-campaign-action-modal" role="dialog" aria-modal="true" aria-labelledby="campaign-action-title" onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.stopPropagation()
+          closeActionDialog()
+          return
+        }
+        if (event.key !== 'Tab') return
+        const buttons = actionDialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])')
+        if (!buttons?.length) return
+        const first = buttons[0]
+        const last = buttons[buttons.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }}><button className="dm-modal-close" aria-label="Close campaign actions" onClick={closeActionDialog}><X aria-hidden="true" /></button><div className="dm-campaign-action-heading"><p className="dm-eyebrow">CAMPAIGN ACTIONS</p><h2 id="campaign-action-title">{actionCampaign.name}</h2><p>Choose what you&apos;d like to do with this campaign.</p><Badge tone={actionCampaign.status}>{actionCampaign.status}</Badge></div><div className="dm-campaign-action-list"><button onClick={() => runAction(actionCampaign, 'Edit')}><span className="dm-campaign-action-icon"><Layers3 aria-hidden="true" /></span><span className="dm-campaign-action-copy"><strong>Edit campaign</strong><small>Update your audience, message, or schedule</small></span><ArrowRight aria-hidden="true" /></button><button onClick={() => runAction(actionCampaign, actionCampaign.status === 'Active' ? 'Pause' : 'Resume')}><span className="dm-campaign-action-icon">{actionCampaign.status === 'Active' ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</span><span className="dm-campaign-action-copy"><strong>{actionCampaign.status === 'Active' ? 'Pause campaign' : 'Resume campaign'}</strong><small>{actionCampaign.status === 'Active' ? 'Temporarily stop sending messages' : 'Start sending messages again'}</small></span><ArrowRight aria-hidden="true" /></button><button onClick={() => runAction(actionCampaign, 'Duplicate')}><span className="dm-campaign-action-icon"><Copy aria-hidden="true" /></span><span className="dm-campaign-action-copy"><strong>Duplicate campaign</strong><small>Create a paused copy to use as a starting point</small></span><ArrowRight aria-hidden="true" /></button><button className="is-danger" onClick={() => runAction(actionCampaign, 'Delete')}><span className="dm-campaign-action-icon"><Trash2 aria-hidden="true" /></span><span className="dm-campaign-action-copy"><strong>Delete campaign</strong><small>Remove it from your workspace</small></span><ArrowRight aria-hidden="true" /></button></div></section></div>}
       {wizardOpen && <div className="dm-modal-backdrop dm-wizard-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeWizard() }}><section className="dm-wizard-modal" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
         <header className="dm-wizard-header"><div className="dm-wizard-brand"><span className="dm-wizard-logo"><Layers3 aria-hidden="true" /></span><div><span className="dm-eyebrow">CAMPAIGN BUILDER</span><h2 id="wizard-title">{editingId ? 'Edit campaign' : 'Create a campaign'}</h2></div></div><button className="dm-modal-close" aria-label="Close campaign builder" onClick={closeWizard}><X aria-hidden="true" /></button></header>
         <nav className="dm-wizard-progress" aria-label="Campaign setup progress">{steps.map((label, index) => <button className={`dm-wizard-step ${step === index + 1 ? 'is-current' : ''} ${step > index + 1 ? 'is-done' : ''}`} key={label} onClick={() => { if (index + 1 < step) setStep(index + 1) }} aria-current={step === index + 1 ? 'step' : undefined}><span>{step > index + 1 ? <Check aria-hidden="true" /> : index + 1}</span><small>{label}</small></button>)}</nav>
