@@ -31,7 +31,7 @@ export function PlatformGuide({ onClose }: { onClose: () => void }) {
     const updatePointer = () => {
       const previewBounds = preview.getBoundingClientRect()
       const targetBounds = target.getBoundingClientRect()
-      setPointer({ left: Math.max(8, Math.min(targetBounds.left - previewBounds.left + 4, previewBounds.width - 150)), top: targetBounds.bottom - previewBounds.top - 4, ready: true })
+      setPointer({ left: Math.max(8, Math.min(targetBounds.left - previewBounds.left + targetBounds.width * 0.7, previewBounds.width - 24)), top: targetBounds.bottom - previewBounds.top - 8, ready: true })
     }
     updatePointer()
     const observer = new ResizeObserver(updatePointer)
@@ -71,7 +71,7 @@ export function PlatformGuide({ onClose }: { onClose: () => void }) {
         <div ref={previewRef} className="dm-guide-preview" aria-hidden="true">
           <div className="dm-guide-preview-sidebar"><div className="dm-guide-preview-brand"><span><MessageSquareText /></span>DM<b>pro</b></div>{navigation.map((group) => <div className="dm-guide-preview-group" key={group.section}><span>{group.section}</span>{group.items.map((item) => { const Icon = item.icon; return <div className={`dm-guide-preview-nav ${step.page === item.id ? 'is-current' : ''}`} key={item.id}><Icon /><span>{item.label}</span>{step.page === item.id && <ChevronRight />}</div> })}</div>)}</div>
           <div className="dm-guide-preview-main"><div className="dm-guide-preview-top"><strong>{navigation.map((group) => group.items.find((item) => item.id === step.page)?.label).find(Boolean)}</strong><span><span className="dm-guide-preview-search">Search anything...</span><span className="dm-guide-preview-avatar">OC</span></span></div><GuideScene stepIndex={stepIndex} targetRef={targetRef} /></div>
-          <div className="dm-guide-pointer" style={{ left: pointer.left, top: pointer.top, opacity: pointer.ready ? 1 : 0 }}><MousePointer2 fill="currentColor" /><span>{step.action}</span></div>
+          <div className="dm-guide-pointer" style={{ left: pointer.left, top: pointer.top, opacity: pointer.ready ? 1 : 0 }}><MousePointer2 fill="currentColor" /></div>
         </div>
         <div className="dm-guide-caption" aria-live="polite"><div><span className="dm-guide-caption-label"><ArrowDownLeft aria-hidden="true" /> {step.kicker}</span><h3>{step.title}</h3><p id="guide-description">{step.description}</p></div><span className="dm-guide-count">{String(stepIndex + 1).padStart(2, '0')} <span>/ {String(steps.length).padStart(2, '0')}</span></span></div>
       </div>
