@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   Bell,
+  BookOpen,
   Check,
   Command,
   LogOut,
@@ -19,6 +20,7 @@ import { AccountsPage, DiscoveryPage, FollowupsPage, LeadsPage } from './workspa
 import { CampaignsPage } from './campaigns-page'
 import { InboxPage, TemplatesPage, WriterPage } from './engagement-pages'
 import { AnalyticsPage, IntegrationsPage, SettingsPage } from './insights-pages'
+import { PlatformGuide } from './platform-guide'
 
 const pageNames: Record<PageId, string> = {
   overview: 'Overview',
@@ -42,6 +44,7 @@ export function DmproApp() {
   const [search, setSearch] = useState('')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
 
   const notify = (message: string) => {
     setToast(message)
@@ -105,10 +108,11 @@ export function DmproApp() {
       </aside>
 
       <div className="dm-main-shell">
-        <header className="dm-topbar"><div className="dm-topbar-left"><button className="dm-mobile-menu" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu aria-hidden="true" /></button><div className="dm-breadcrumb"><strong>{pageNames[activePage]}</strong></div></div><div className="dm-topbar-actions"><button className="dm-global-search" onClick={() => setSearchOpen(true)}><Search aria-hidden="true" /><span>Search anything...</span><kbd>⌘ K</kbd></button><div className="dm-notification-wrap"><button className={`dm-topbar-icon ${notificationsOpen ? 'is-active' : ''}`} aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((current) => !current)}><Bell aria-hidden="true" /><i /></button>{notificationsOpen && <div className="dm-notification-popover"><div className="dm-popover-head"><strong>Notifications</strong><button onClick={() => { setNotificationsOpen(false); notify('All notifications marked as read') }}>Mark all read</button></div><div className="dm-notification-item"><span className="dm-notification-mark dm-notification-mark--mint"><MessageSquareText aria-hidden="true" /></span><span><strong>Sarah Park replied</strong><small>She&apos;s interested in learning more · 12m</small></span></div><div className="dm-notification-item"><span className="dm-notification-mark dm-notification-mark--violet"><Check aria-hidden="true" /></span><span><strong>Campaign is performing well</strong><small>SaaS founders is up 18% this week · 1h</small></span></div><button className="dm-notifications-link" onClick={() => { setNotificationsOpen(false); navigate('inbox') }}>Open inbox <span>→</span></button></div>}</div><button className="dm-topbar-avatar" aria-label="Open Olivia Chen profile" onClick={() => navigate('settings')}>OC</button></div></header>
+        <header className="dm-topbar"><div className="dm-topbar-left"><button className="dm-mobile-menu" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Menu aria-hidden="true" /></button><div className="dm-breadcrumb"><strong>{pageNames[activePage]}</strong></div></div><div className="dm-topbar-actions"><button className="dm-guide-trigger" onClick={() => setGuideOpen(true)}><BookOpen aria-hidden="true" /><span>Guide</span></button><button className="dm-global-search" onClick={() => setSearchOpen(true)}><Search aria-hidden="true" /><span>Search anything...</span><kbd>⌘ K</kbd></button><div className="dm-notification-wrap"><button className={`dm-topbar-icon ${notificationsOpen ? 'is-active' : ''}`} aria-label="Notifications" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((current) => !current)}><Bell aria-hidden="true" /><i /></button>{notificationsOpen && <div className="dm-notification-popover"><div className="dm-popover-head"><strong>Notifications</strong><button onClick={() => { setNotificationsOpen(false); notify('All notifications marked as read') }}>Mark all read</button></div><div className="dm-notification-item"><span className="dm-notification-mark dm-notification-mark--mint"><MessageSquareText aria-hidden="true" /></span><span><strong>Sarah Park replied</strong><small>She&apos;s interested in learning more · 12m</small></span></div><div className="dm-notification-item"><span className="dm-notification-mark dm-notification-mark--violet"><Check aria-hidden="true" /></span><span><strong>Campaign is performing well</strong><small>SaaS founders is up 18% this week · 1h</small></span></div><button className="dm-notifications-link" onClick={() => { setNotificationsOpen(false); navigate('inbox') }}>Open inbox <span>→</span></button></div>}</div><button className="dm-topbar-avatar" aria-label="Open Olivia Chen profile" onClick={() => navigate('settings')}>OC</button></div></header>
         <main className="dm-main-content">{pages[activePage]}</main>
       </div>
 
+      {guideOpen && <PlatformGuide onClose={() => setGuideOpen(false)} />}
       {searchOpen && <div className="dm-modal-backdrop dm-command-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSearchOpen(false) }}><section className="dm-command-modal" role="dialog" aria-modal="true" aria-label="Search DMpro"><label className="dm-command-input"><Search aria-hidden="true" /><span className="sr-only">Search pages and tools</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search pages, tools, and more..." autoFocus /><kbd>ESC</kbd></label><div className="dm-command-results"><span className="dm-command-section">PAGES</span>{filteredNavigation.map((group) => group.items.map((item) => { const Icon = item.icon; return <button key={item.id} onClick={() => navigate(item.id as PageId)}><Icon aria-hidden="true" /><span>{item.label}</span><small>{group.section}</small><span className="dm-command-enter">↵</span></button> }))}{filteredNavigation.every((group) => group.items.length === 0) && <div className="dm-command-empty">No pages match your search.</div>}</div><div className="dm-command-footer"><span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span><span><kbd>↵</kbd> to open</span><span><kbd>ESC</kbd> to close</span><span className="dm-command-brand"><Command aria-hidden="true" /> DMpro</span></div></section></div>}
       <div className={`dm-toast ${toast ? 'is-visible' : ''}`} role="status" aria-live="polite"><Check aria-hidden="true" /><span>{toast}</span></div>
     </div>
